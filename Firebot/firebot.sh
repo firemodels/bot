@@ -1783,6 +1783,12 @@ GET_DURATION $SCRIPT_beg $SCRIPT_end SCRIPT
 ###*** Wrap up and report results ###
 
 set_files_world_readable
+
+# compare case run times with reference values in the fig repo,
+# output/timing_errors lists cases with > 200% increased run-time
+cd $botrepo/Scripts
+./compare_fds_timings.sh -A $fdsrepo/Manuals/FDS_Verification_Guide/SCRIPT_FIGURES/Scatterplots -a fds_timing_stats.csv -o $OUTPUT_DIR >& /dev/null
+cd $firebotdir
 if [ -e output/timing_errors ]; then
   echo ""                                                         > $TIMING_WARNING_LOG
   echo "***Warning: cases with > 200% increased run-time"        >> $TIMING_WARNING_LOG
