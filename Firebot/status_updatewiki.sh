@@ -2,11 +2,11 @@
 set -e
 
 wiki_repo=${1:-}
-wiki_branch=${2:-}
+wiki_branch=master
 page=firebot_status.md
 
-if [ -z "$wiki_repo" ] || [ "$#" -gt 2 ]; then
-  printf 'Usage: %s WIKI_REPO [WIKI_BRANCH]\n' "${0##*/}" >&2
+if [ -z "$wiki_repo" ] || [ "$#" -gt 1 ]; then
+  printf 'Usage: %s WIKI_REPO\n' "${0##*/}" >&2
   exit 2
 fi
 
@@ -41,5 +41,5 @@ if [ -f "$page" ] && cmp -s \
 fi
 
 cp -- "$newpage" "$page"
-git add -- "$page"
-git commit --only -m "firebot: update firebot status page $(date)" -- "$page"
+#git add -- "$page"
+#git commit --only -m "firebot: update firebot status page $(date)" -- "$page"
