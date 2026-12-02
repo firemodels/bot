@@ -41,5 +41,6 @@ if [ -f "$page" ] && cmp -s \
 fi
 
 cp -- "$newpage" "$page"
-#git add -- "$page"
-#git commit --only -m "firebot: update firebot status page $(date)" -- "$page"
+git add -- "$page"
+git commit --only -m "firebot: update firebot status wiki page $(date)" -- "$page"
+git push origin $wiki_branch
