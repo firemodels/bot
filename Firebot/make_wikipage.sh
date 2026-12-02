@@ -37,6 +37,7 @@ format_status() {
     printf "- FDS Revision date: %s\n", $2
     if ($11 != "" && $12 != "")
       printf "- [SMV Revision: %s](https://github.com/firemodels/smv/commit/%s)\n", $12, $11
+    if ($13 != "") printf "- SMV Revision date: %s\n", $13
     if ($9 != "") printf "- Total time: %s s\n", $9
     if ($10 != "") printf "- Host: %s\n", $10
     print ""

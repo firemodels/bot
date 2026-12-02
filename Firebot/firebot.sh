@@ -869,7 +869,7 @@ archive_timing_stats()
    if [ "$UPLOADGUIDES" == "1" ]; then
      if [ "$USER" == "firebot" ]; then
         cd $botrepo/Firebot
-       ./status_updatepub.sh $repo/webpages $WEBBRANCH
+       ./status_updatewiki.sh $repo/wikis
      fi
   fi
 }
@@ -1019,11 +1019,11 @@ save_build_status()
    if [[ -e $ERROR_LOG ]]
    then
      echo "" >> $ERROR_LOG
-     echo "Build failure;$FDS_DATE;$FDS_SHORTHASH;$FDS_LONGHASH;${FDS_REVISION};$FDSBRANCH;$STOP_TIME_INT;3;$TOTAL_FDS_TIMES;$HOST;$SMV_LONGHASH;${SMV_REVISION}" > "$HISTORY_DIR/${FDS_REVISION}.txt"
+     echo "Build failure;$FDS_DATE;$FDS_SHORTHASH;$FDS_LONGHASH;${FDS_REVISION};$FDSBRANCH;$STOP_TIME_INT;3;$TOTAL_FDS_TIMES;$HOST;$SMV_LONGHASH;${SMV_REVISION};$SMV_DATE" > "$HISTORY_DIR/${FDS_REVISION}.txt"
      cat $ERROR_LOG > "$HISTORY_DIR/${FDS_REVISION}_errors.txt"
    # No errors or warnings
    else
-      echo "Build success!;$FDS_DATE;$FDS_SHORTHASH;$FDS_LONGHASH;${FDS_REVISION};$FDSBRANCH;$STOP_TIME_INT;1;$TOTAL_FDS_TIMES;$HOST;$SMV_LONGHASH;${SMV_REVISION}" > "$HISTORY_DIR/${FDS_REVISION}.txt"
+      echo "Build success!;$FDS_DATE;$FDS_SHORTHASH;$FDS_LONGHASH;${FDS_REVISION};$FDSBRANCH;$STOP_TIME_INT;1;$TOTAL_FDS_TIMES;$HOST;$SMV_LONGHASH;${SMV_REVISION};$SMV_DATE" > "$HISTORY_DIR/${FDS_REVISION}.txt"
       touch $FIREBOT_PASS
       echo $SMVREPO_HASH > $SMVREPO_HASHFILE
       echo $FDSREPO_HASH > $FDSREPO_HASHFILE
@@ -1549,6 +1549,7 @@ SMVREPO_HASH=`git rev-parse HEAD`
 SMV_REVISION=`git describe --abbrev=7 --long --dirty`
 echo $SMV_REVISION > $repo/fds/Manuals/SMV_REVISION
 SMV_LONGHASH=`git rev-parse HEAD`
+SMV_DATE=$(git log -1 --format=%cd --date=local "$SMV_LONGHASH")
 
 
 #*** save pid in case we want to kill firebot later

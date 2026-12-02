@@ -31,7 +31,7 @@ fi
 
 newpage=$(mktemp)
 trap 'rm -f -- "$newpage"' EXIT
-"$script_dir/make_wiki.sh" > "$newpage"
+"$script_dir/make_wikipage.sh" > "$newpage"
 
 # Ignore the generated status timestamp when checking for content changes.
 if [ -f "$page" ] && cmp -s \
