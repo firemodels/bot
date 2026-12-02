@@ -67,15 +67,8 @@ fi
 history=$(read_history | sort -t ';' -k 7,7nr | head -n "$history_limit" | add_smv_dates)
 
 if [ -z "$body_only" ]; then
-  printf '## %s Summary\n\n---\n\n' "$title"
   printf '### Status - %s\n\n' "$(date)"
   printf '%s\n' "$history" | head -n 1 | format_status
-
-  printf '### Time History\n\n'
-  printf '| FDS revision | Total time (s) |\n| --- | ---: |\n'
-  printf '%s\n' "$history" | awk -F ';' '$9 != "" {
-    printf "| [%s](https://github.com/firemodels/fds/commit/%s) | %s |\n", $5, $4, $9
-  }'
 
   cat <<'EOF'
 
