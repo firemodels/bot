@@ -37,10 +37,12 @@ trap 'rm -f -- "$newpage"' EXIT
 if [ -f "$page" ] && cmp -s \
   <(sed '/^### Status - /d' "$page") \
   <(sed '/^### Status - /d' "$newpage"); then
+  chmod 644 -- "$page"
   exit 0
 fi
 
 cp -- "$newpage" "$page"
+chmod 644 -- "$page"
 git add -- "$page"
 git commit --only -m "firebot: update firebot status wiki page $(date)" -- "$page"
 git push origin $wiki_branch
