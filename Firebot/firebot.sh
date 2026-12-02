@@ -1127,7 +1127,7 @@ fi
    fi
 
    if [ "$UPLOADGUIDES" == "1" ]; then
-     echo "status:  https://pages.nist.gov/fds-smv/firebot_status.html" >> $TIME_LOG
+     echo "status:  https://github.com/firemodels/fds/wiki/Firebot-Status" >> $TIME_LOG
    fi
    if [[ "$WEB_URL" != "" ]] && [[ "$UPDATED_WEB_IMAGES" != "" ]]; then
      echo -n "images: $WEB_URL"  >> $TIME_LOG
