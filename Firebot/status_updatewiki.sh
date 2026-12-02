@@ -3,7 +3,7 @@ set -e
 
 wiki_repo=${1:-}
 wiki_branch=master
-page=firebot_status.md
+page=Firebot-Status.md
 
 if [ -z "$wiki_repo" ] || [ "$#" -gt 1 ]; then
   printf 'Usage: %s WIKI_REPO\n' "${0##*/}" >&2
