@@ -27,6 +27,21 @@ read_history() {
   done
 }
 
+add_smv_dates() {
+  local smvrepo record smv_hash smv_date unused
+  smvrepo="$(dirname -- "${BASH_SOURCE[0]}")/../../smv"
+
+  while IFS= read -r record; do
+    IFS=';' read -r unused unused unused unused unused unused unused unused unused unused smv_hash unused smv_date <<< "$record"
+    if [[ -z "$smv_date" && "$smv_hash" =~ ^[0-9a-f]{40}$ ]]; then
+      if smv_date=$(git -C "$smvrepo" log -1 --format=%cd --date=local "$smv_hash" 2>/dev/null); then
+        record="${record%;};$smv_date"
+      fi
+    fi
+    printf '%s\n' "$record"
+  done
+}
+
 format_status() {
   awk -F ';' 'NF >= 8 {
     icon = ":green_circle:"
@@ -49,7 +64,7 @@ if [ ! -d "$historydir" ]; then
   exit 1
 fi
 
-history=$(read_history | sort -t ';' -k 7,7nr | head -n "$history_limit")
+history=$(read_history | sort -t ';' -k 7,7nr | head -n "$history_limit" | add_smv_dates)
 
 if [ -z "$body_only" ]; then
   printf '## %s Summary\n\n---\n\n' "$title"
