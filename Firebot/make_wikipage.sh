@@ -57,14 +57,13 @@ format_status() {
     if ($8 == "3") icon = ":red_circle:"
     status = $1
     sub(/^Build /, "", status)
+    sub(/^success!$/, "success", status)
     printf "%s **%s** [%s](https://github.com/firemodels/fds/commit/%s)/%s", icon, status, $5, $4, wiki_date($2)
     if ($11 != "" && $12 != "") {
       printf ", [%s](https://github.com/firemodels/smv/commit/%s)", $12, $11
       if ($13 != "") printf "/%s", wiki_date($13)
     }
-    printf "\n\n"
-    if ($9 != "") printf "- Total time: %s s\n", $9
-    print ""
+    printf "<br>\n"
   }'
 }
 
