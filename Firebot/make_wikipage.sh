@@ -68,11 +68,9 @@ fi
 history=$(read_history | sort -t ';' -k 7,7nr | head -n "$history_limit" | add_smv_dates)
 
 if [ -z "$body_only" ]; then
-  printf '### Date: %s\n\n' "$(date)"
+  printf '### %s\n\n' "$(date)"
 
   cat <<'EOF'
-
-### Nightly Bundles/Manuals
 
 [Nightly Bundles/Manuals](https://github.com/firemodels/test_bundles/releases/tag/FDS_TEST)
 

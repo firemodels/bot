@@ -43,6 +43,8 @@ fi
 
 cp -- "$newpage" "$page"
 chmod 644 -- "$page"
+git remote update 
+git merge origin/master
 git add -- "$page"
 git commit --only -m "firebot: update firebot status wiki page $(date)" -- "$page"
 git push origin $wiki_branch
