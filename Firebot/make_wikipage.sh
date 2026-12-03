@@ -43,19 +43,27 @@ add_smv_dates() {
 }
 
 format_status() {
-  awk -F ';' 'NF >= 8 {
+  awk -F ';' '
+  function wiki_date(value) {
+    sub(/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[[:space:]]+/, "", value)
+    if (match(value, /[0-9][0-9]:[0-9][0-9]:[0-9][0-9]/))
+      value = substr(value, 1, RSTART + 4) substr(value, RSTART + RLENGTH)
+    return value
+  }
+
+  NF >= 8 {
     icon = ":green_circle:"
     if ($8 == "2") icon = ":purple_circle:"
     if ($8 == "3") icon = ":red_circle:"
-    printf "%s **%s**\n\n", icon, $1
-    printf "- [FDS Revision: %s](https://github.com/firemodels/fds/commit/%s)\n", $5, $4
-    printf "- FDS Revision date: %s\n", $2
-    if ($11 != "" && $12 != "")
-      printf "- [SMV Revision: %s](https://github.com/firemodels/smv/commit/%s)\n", $12, $11
-    if ($13 != "") printf "- SMV Revision date: %s\n", $13
-    if ($9 != "") printf "- Total time: %s s\n", $9
-    if ($10 != "") printf "- Host: %s\n", $10
-    print ""
+    status = $1
+    sub(/^Build /, "", status)
+    sub(/^success!$/, "success", status)
+    printf "%s **%s** [%s](https://github.com/firemodels/fds/commit/%s)/%s", icon, status, $5, $4, wiki_date($2)
+    if ($11 != "" && $12 != "") {
+      printf ", [%s](https://github.com/firemodels/smv/commit/%s)", $12, $11
+      if ($13 != "") printf "/%s", wiki_date($13)
+    }
+    printf "<br>\n"
   }'
 }
 
@@ -67,19 +75,9 @@ fi
 history=$(read_history | sort -t ';' -k 7,7nr | head -n "$history_limit" | add_smv_dates)
 
 if [ -z "$body_only" ]; then
-  printf '## %s Summary\n\n---\n\n' "$title"
-  printf '### Status - %s\n\n' "$(date)"
-  printf '%s\n' "$history" | head -n 1 | format_status
-
-  printf '### Time History\n\n'
-  printf '| FDS revision | Total time (s) |\n| --- | ---: |\n'
-  printf '%s\n' "$history" | awk -F ';' '$9 != "" {
-    printf "| [%s](https://github.com/firemodels/fds/commit/%s) | %s |\n", $5, $4, $9
-  }'
+  printf '### %s\n\n' "$(date "+%b %e %H:%M %Z %Y")"
 
   cat <<'EOF'
-
-### Nightly Bundles/Manuals
 
 [Nightly Bundles/Manuals](https://github.com/firemodels/test_bundles/releases/tag/FDS_TEST)
 
