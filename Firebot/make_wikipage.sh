@@ -43,16 +43,24 @@ add_smv_dates() {
 }
 
 format_status() {
-  awk -F ';' 'NF >= 8 {
+  awk -F ';' '
+  function wiki_date(value) {
+    sub(/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[[:space:]]+/, "", value)
+    if (match(value, /[0-9][0-9]:[0-9][0-9]:[0-9][0-9]/))
+      value = substr(value, 1, RSTART + 4) substr(value, RSTART + RLENGTH)
+    return value
+  }
+
+  NF >= 8 {
     icon = ":green_circle:"
     if ($8 == "2") icon = ":purple_circle:"
     if ($8 == "3") icon = ":red_circle:"
     status = $1
     sub(/^Build /, "", status)
-    printf "%s **%s** [%s](https://github.com/firemodels/fds/commit/%s)/%s", icon, status, $5, $4, $2
+    printf "%s **%s** [%s](https://github.com/firemodels/fds/commit/%s)/%s", icon, status, $5, $4, wiki_date($2)
     if ($11 != "" && $12 != "") {
       printf ", [%s](https://github.com/firemodels/smv/commit/%s)", $12, $11
-      if ($13 != "") printf "/%s", $13
+      if ($13 != "") printf "/%s", wiki_date($13)
     }
     printf "\n\n"
     if ($9 != "") printf "- Total time: %s s\n", $9
@@ -68,7 +76,7 @@ fi
 history=$(read_history | sort -t ';' -k 7,7nr | head -n "$history_limit" | add_smv_dates)
 
 if [ -z "$body_only" ]; then
-  printf '### %s\n\n' "$(date)"
+  printf '### %s\n\n' "$(date "+%b %e %H:%M %Z %Y")"
 
   cat <<'EOF'
 
