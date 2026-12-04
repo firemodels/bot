@@ -58,9 +58,9 @@ format_status() {
     status = $1
     sub(/^Build /, "", status)
     sub(/^success!$/, "success", status)
-    printf "%s **%s** [%s](https://github.com/firemodels/fds/commit/%s)/%s", icon, status, $5, $4, wiki_date($2)
+    printf "%s **%s** %s/%s", icon, status, $5, wiki_date($2)
     if ($11 != "" && $12 != "") {
-      printf ", [%s](https://github.com/firemodels/smv/commit/%s)", $12, $11
+      printf ", %s", $12
       if ($13 != "") printf "/%s", wiki_date($13)
     }
     printf "<br>\n"
