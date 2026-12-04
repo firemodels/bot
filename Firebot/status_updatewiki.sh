@@ -5,18 +5,23 @@ wiki_repo=${1:-}
 wiki_branch=master
 page=Firebot-Status.md
 
-if [ -z "$wiki_repo" ] || [ "$#" -gt 1 ]; then
-  printf 'Usage: %s WIKI_REPO\n' "${0##*/}" >&2
+if [ "$#" -gt 1 ]; then
+  printf 'Usage: %s [WIKI_REPO]\n' "${0##*/}" >&2
   exit 2
 fi
 
 script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
-cd -- "$wiki_repo"
-if [ "$(git rev-parse --show-prefix)" != "" ] ||
-   [ "$(git rev-parse --is-inside-work-tree)" != true ]; then
-  printf 'Expected the root of a wiki checkout: %s\n' "$wiki_repo" >&2
-  exit 1
+if [ "$(id -un)" != firebot ] || [ ! -d "$wiki_repo" ] ||
+   [ "$(git -C "$wiki_repo" rev-parse --is-inside-work-tree --show-prefix 2>/dev/null)" != true ]; then
+  newpage=$(mktemp "$script_dir/.$page.XXXXXX")
+  trap 'rm -f -- "$newpage"' EXIT
+  "$script_dir/make_wikipage.sh" > "$newpage"
+  chmod 644 -- "$newpage"
+  mv -f -- "$newpage" "$script_dir/$page"
+  exit 0
 fi
+
+cd -- "$wiki_repo"
 
 current_branch=$(git symbolic-ref --quiet --short HEAD)
 if [ -n "$wiki_branch" ] && [ "$current_branch" != "$wiki_branch" ]; then
@@ -43,6 +48,8 @@ fi
 
 cp -- "$newpage" "$page"
 chmod 644 -- "$page"
+git remote update
+git merge origin/master
 git add -- "$page"
 git commit --only -m "firebot: update firebot status wiki page $(date)" -- "$page"
-git push origin $wiki_branch
+git push origin "$wiki_branch"
