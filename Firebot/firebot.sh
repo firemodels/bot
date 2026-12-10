@@ -170,34 +170,6 @@ check_compile_fds_mpi_db()
 }
 
 #---------------------------------------------
-#                   compile_fds_mpi_gnu_db
-#---------------------------------------------
-
-compile_fds_mpi_gnu_db()
-{
-  local FDSDIR=$1
-  # Clean and compile FDS MPI debug
-  compile_gnu=
-  if [ "$OPENMPI_INTEL" != "" ]; then
-    module unload $OPENMPI_INTEL
-  fi
-  if [[ "$OPENMPI_GNU" != "" ]] && [[ "$GFORTRAN" != "" ]]; then
-    module load $OPENMPI_GNU
-    module load $GFORTRAN
-    echo "      MPI gfortran debug"
-    compile_gnu=1
-    cd $FDSDIR
-    make -f ../makefile clean &> /dev/null
-    ./make_fds.sh &> $OUTPUT_DIR/stage2_build_fdsgnu_debug
-    module unload $OPENMPI_GNU
-    module unload $GFORTRAN
-  fi
-  if [ "$OPENMPI_INTEL" != "" ]; then
-    module load $OPENMPI_INTEL
-  fi
-}
-
-#---------------------------------------------
 #                   wait_cases_debug_end
 #---------------------------------------------
 
@@ -720,7 +692,6 @@ check_python_validation()
      grep -E 'ERROR|Error|WARNING|Warning|Length mismatch|UserWarning'  $OUTPUT_DIR/stage4_python_val | uniq | tr -cd '\11\12\15\40-\176' >> $ERROR_LOG
      echo "" >> $ERROR_LOG
    fi
-#   archive_validation_stats
 }
 
 
@@ -798,41 +769,6 @@ GET_DURATION(){
 }
 
 #---------------------------------------------
-#                   archive_validation_stats
-#---------------------------------------------
-
-archive_validation_stats()
-{
-   cd $fdsrepo/Utilities/Matlab
-
-   echo archiving validation stats
-   STATS_FILE_BASENAME=validation_scatterplot_output
-   CURRENT_STATS_FILE=$fdsrepo/Manuals/FDS_Validation_Guide/SCRIPT_FIGURES/Scatterplots/${STATS_FILE_BASENAME}.csv
-
-   if [ -e ${CURRENT_STATS_FILE} ]
-   then
-      # Archive stats to Firebot history
-      cp ${CURRENT_STATS_FILE} "$HISTORY_DIR/${FDS_REVISION}_${STATS_FILE_BASENAME}.csv"
-
-   else
-      echo "Warnings from Stage 4 - Python plotting and statistics (validation):" >> $ERROR_LOG
-      echo "Warning: The validation statistics output file does not exist."       >> $ERROR_LOG
-      echo "Expected the file ${CURRENT_STATS_FILE}"                              >> $ERROR_LOG
-      echo ""                                                                     >> $ERROR_LOG
-   fi
-}
-
-#---------------------------------------------
-#                   generate_timing_stats
-#---------------------------------------------
-
-generate_timing_stats()
-{
-   cd $fdsrepo/Manuals/FDS_Verification_Guide/SCRIPT_FIGURES/Scatterplots
-   TOTAL_FDS_TIMES=`tail -1 fds_timing_stats.csv`
-}
-
-#---------------------------------------------
 #                   archive_timing_stats
 #---------------------------------------------
 
@@ -866,12 +802,6 @@ archive_timing_stats()
    fi
    echo $gitdate,$FDS_DATE,$FDS_REVISION,$firebot_success,$CLONE_DELTA,$SETUP_DELTA,$BUILD_DELTA,0.0,$RELEASE_DELTA,0.0,$VV_DELTA,$MANUALS_DELTA,$SCRIPT_DELTA >> $HISTORY_DIR/firebot_times.csv
 
-   if [ "$UPLOADGUIDES" == "1" ]; then
-     if [ "$USER" == "firebot" ]; then
-        cd $botrepo/Firebot
-       ./status_updatewiki.sh $repo/wikis
-     fi
-  fi
 }
 
 #---------------------------------------------
@@ -893,22 +823,6 @@ check_guide()
       cat $guidelog                                        >> $ERROR_LOG # Contents of log file
       echo ""                                              >> $ERROR_LOG
    fi
-}
-
-#---------------------------------------------
-#                   make_geom_notes
-#---------------------------------------------
-
-make_geom_notes()
-{
-   cd $fdsrepo/Manuals/FDS_User_Guide
-
-   echo "  geom notes"
-   # Build FDS User Guide
-   ./make_geom_notes.sh &> $OUTPUT_DIR/stage5_geom_notes
-
-   # Check guide for completion
-   check_guide $OUTPUT_DIR/stage5_geom_notes 'geom_notes'
 }
 
 #---------------------------------------------
@@ -1011,6 +925,7 @@ make_fds_Config_management_plan()
 
 save_build_status()
 {
+   local run_status=success
    HOST=`hostname -s`
    STOP_TIME=$(date)
    STOP_TIME_INT=$(date +%s)
@@ -1019,6 +934,7 @@ save_build_status()
    if [[ -e $ERROR_LOG ]]
    then
      echo "" >> $ERROR_LOG
+     run_status=failure
      echo "Build failure;$FDS_DATE;$FDS_SHORTHASH;$FDS_LONGHASH;${FDS_REVISION};$FDSBRANCH;$STOP_TIME_INT;3;$TOTAL_FDS_TIMES;$HOST;$SMV_LONGHASH;${SMV_REVISION};$SMV_DATE" > "$HISTORY_DIR/${FDS_REVISION}.txt"
      cat $ERROR_LOG > "$HISTORY_DIR/${FDS_REVISION}_errors.txt"
    # No errors or warnings
@@ -1027,6 +943,9 @@ save_build_status()
       touch $FIREBOT_PASS
       echo $SMVREPO_HASH > $SMVREPO_HASHFILE
       echo $FDSREPO_HASH > $FDSREPO_HASHFILE
+   fi
+   if [ "$UPLOADGUIDES" == "1" ] && [ "$USER" == "firebot" ]; then
+     "$botrepo/Firebot/UpdateStatusWiki.sh" "$run_status" "$FDS_REVISION" "$SMV_REVISION" "$repo/wikis"
    fi
 }
 
@@ -1803,3 +1722,4 @@ archive_timing_stats
 email_build_status
 echo firebot exit status: $firebot_status
 exit $firebot_status
+ 
