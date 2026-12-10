@@ -11,6 +11,7 @@ fds_revision=$2
 smv_revision=$3
 wiki_repo=${4:-}
 wiki_branch=master
+commit=1
 page=Firebot-Status.md
 page_title="### Status - $(LC_ALL=C date '+%a %b %-d %I:%M:%S %p %Z %Y')"
 
@@ -54,6 +55,16 @@ fi
 if [ -n "$(git -C "$wiki_repo" status --porcelain -- "$page")" ]; then
   printf '***warning: local changes found in Firebot status page. Status page not updated.\n' >&2
   exit 1
+fi
+
+if [ "$commit" == "1" ]; then
+  git -C "$wiki_repo" fetch origin
+  git -C "$wiki_repo" merge --ff-only "origin/$wiki_branch"
+  other_changes=$(git -C "$wiki_repo" log -m --full-history --format= --name-only "origin/$wiki_branch..HEAD" -- . ":(exclude)$page")
+  if [ -n "$other_changes" ]; then
+    printf '***warning: local commits include files other than %s. Firebot status page not updated.\n' "$page" >&2
+    exit 1
+  fi
 fi
 
 page_path="$wiki_repo/$page"
@@ -112,12 +123,8 @@ fi
 
 chmod 644 -- "$newpage"
 mv -f -- "$newpage" "$page_path"
-commit=1
 if [ "$commit" == "1" ]; then
-  cd $wiki_repo
-  git remote update
-  git merge origin/master
-  git add -- "$page"
-  git commit --only -m 'firebot: update status history' -- "$page"
-  git push origin master
+  git -C "$wiki_repo" add -- "$page"
+  git -C "$wiki_repo" commit --only -m 'firebot: update status history' -- "$page"
+  git -C "$wiki_repo" push origin "$wiki_branch"
 fi
