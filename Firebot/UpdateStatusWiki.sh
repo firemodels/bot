@@ -12,6 +12,7 @@ smv_revision=$3
 wiki_repo=${4:-}
 wiki_branch=master
 page=Firebot-Status.md
+page_title="### Status - $(LC_ALL=C date '+%a %b %-d %I:%M:%S %p %Z %Y')"
 
 case "$status" in
   success) icon=:green_circle: ;;
@@ -61,7 +62,7 @@ trap 'rm -f -- "$newpage"' EXIT
 
 if [ -f "$page_path" ]; then
   result=0
-  awk -v entry="$entry" -v row="$row" '
+  awk -v entry="$entry" -v row="$row" -v page_title="$page_title" '
     {
       lines[NR] = $0
       if (!heading && /^#+[[:space:]]+Status History[[:space:]]*$/) heading = NR
@@ -76,9 +77,13 @@ if [ -f "$page_path" ]; then
     }
     END {
       if (duplicate) exit 3
+      old_title = lines[1] ~ /^### Status - / ||
+                  lines[1] ~ /^### (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[[:space:]]+[0-9]+[[:space:]]+[0-9][0-9]:[0-9][0-9]/
+      print page_title
+      if (!old_title && NR) print ""
       first_entry = heading + 1
       while (first_entry <= NR && lines[first_entry] ~ /^[[:space:]]*$/) first_entry++
-      for (i = 1; i <= NR; i++) {
+      for (i = old_title ? 2 : 1; i <= NR; i++) {
         if (heading && i > heading && i < first_entry) continue
         print lines[i]
         if (i == heading) {
@@ -101,7 +106,7 @@ if [ -f "$page_path" ]; then
     exit "$result"
   fi
 else
-  printf '%s\n' '[Nightly Bundles/Manuals](https://github.com/firemodels/test_bundles/releases/tag/FDS_TEST)' '' \
+  printf '%s\n' "$page_title" '' '[Nightly Bundles/Manuals](https://github.com/firemodels/test_bundles/releases/tag/FDS_TEST)' '' \
     '### Status History' '' "$row" > "$newpage"
 fi
 
