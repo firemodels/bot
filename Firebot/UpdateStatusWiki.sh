@@ -114,9 +114,10 @@ chmod 644 -- "$newpage"
 mv -f -- "$newpage" "$page_path"
 commit=1
 if [ "$commit" == "1" ]; then
+  cd $wiki_repo
   git remote update
   git merge origin/master
-  git -C "$wiki_repo" add -- "$page"
-  git -C "$wiki_repo" commit --only -m 'firebot: update status history' -- "$page"
+  git add -- "$page"
+  git commit --only -m 'firebot: update status history' -- "$page"
   git push origin master
 fi
