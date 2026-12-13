@@ -65,7 +65,7 @@ check_time_limit()
       ELAPSED_TIME=$(echo "$CURRENT_TIME-$START_TIME"|bc)
 
       if [[ "$HAVEMAIL" != "" ]] && [[ $ELAPSED_TIME -gt $TIME_LIMIT ]]; then
-         echo -e "smokebot has been running for more than 12 hours in Stage ${TIME_LIMIT_STAGE}. \n\nPlease ensure that there are no problems. \n\nThis is a notification only and does not terminate smokebot." | mail $REPLYTO -s "smokebot Notice: smokebot has been running for more than 12 hours." $mailTo > /dev/null
+         echo -e "smokebot has been running for more than 12 hours in Stage ${TIME_LIMIT_STAGE}. \n\nPlease ensure that there are no problems. \n\nThis is a notification only and does not terminate smokebot." | mail $REPLYTO -s "smokebot Notice: smokebot has been running for more than 12 hours." $mailToSMV > /dev/null
          TIME_LIMIT_EMAIL_NOTIFICATION="sent"
       fi
    fi
@@ -715,12 +715,6 @@ email_compile_errors()
 
 email_build_status()
 {
-  if [[ "$THIS_FDS_FAILED" == "1" ]] ; then
-    mailTo="$mailToFDS"
-  fi
-  if [[ "$THIS_CFAST_FAILED" == "1" ]] ; then
-    mailTo="$mailToCFAST"
-  fi
   echo $THIS_FDS_FAILED>$FDS_STATUS_FILE
   stop_time=`date`
   icx -v >& compiler_version.out
@@ -855,7 +849,7 @@ email_build_status()
     # Send email with failure message and warnings, body of email contains appropriate log file
     SUBJECT="smokebot failure and warnings on ${hostname}. ${SMV_REVISION}, $SMVBRANCH"
     if [ "$HAVEMAIL" != "" ]; then
-      cat $ERROR_LOG $TIME_LOG $NAMELIST_LOGS | mail $REPLYTO -s "$SUBJECT" $mailTo > /dev/null
+      cat $ERROR_LOG $TIME_LOG $NAMELIST_LOGS | mail $REPLYTO -s "$SUBJECT" $mailToSMV > /dev/null
     fi
     cat $ERROR_LOG $TIME_LOG $NAMELIST_LOGS > $FULL_LOG
 
@@ -864,7 +858,7 @@ email_build_status()
     # Send email with failure message, body of email contains error log file
     SUBJECT="smokebot failure on ${hostname}. ${SMV_REVISION}, $SMVBRANCH"
     if [ "$HAVEMAIL" != "" ]; then
-      cat $ERROR_LOG $TIME_LOG $NAMELIST_LOGS | mail $REPLYTO -s "$SUBJECT" $mailTo > /dev/null
+      cat $ERROR_LOG $TIME_LOG $NAMELIST_LOGS | mail $REPLYTO -s "$SUBJECT" $mailToSMV > /dev/null
     fi
     cat $ERROR_LOG $TIME_LOG $NAMELIST_LOGS > $FULL_LOG
 
@@ -873,7 +867,7 @@ email_build_status()
      # Send email with success message, include warnings
     SUBJECT="smokebot success with warnings on ${hostname}. ${SMV_REVISION}, $SMVBRANCH"
     if [ "$HAVEMAIL" != "" ]; then
-      cat $WARNING_LOG $TIME_LOG $NAMELIST_LOGS | mail $REPLYTO -s "$SUBJECT" $mailTo > /dev/null
+      cat $WARNING_LOG $TIME_LOG $NAMELIST_LOGS | mail $REPLYTO -s "$SUBJECT" $mailToSMV > /dev/null
     fi
     cat $WARNING_LOG $TIME_LOG $NAMELIST_LOGS > $FULL_LOG
 
@@ -890,7 +884,7 @@ email_build_status()
 
     SUBJECT="smokebot success on ${hostname}. ${SMV_REVISION}, $SMVBRANCH"
     if [ "$HAVEMAIL" != "" ]; then
-      cat $TIME_LOG $NAMELIST_LOGS | mail $REPLYTO -s "$SUBJECT" $mailTo > /dev/null
+      cat $TIME_LOG $NAMELIST_LOGS | mail $REPLYTO -s "$SUBJECT" $mailToSMV > /dev/null
     fi
     cat $TIME_LOG $NAMELIST_LOGS > $FULL_LOG
   fi
@@ -935,8 +929,6 @@ export SCRIPTFILES=$smokebotdir/scriptfiles
 
 QUEUE=smokebot
 MAKEMOVIES=0
-mailTo=
-mailToArg=
 UPLOADRESULTS=
 PID_FILE=~/.smokebot/smokebot_pid
 HTML2PDF=wkhtmltopdf
@@ -944,6 +936,9 @@ CLONE_REPO_BRANCH=
 compile_errors=
 GITURL=
 HAVEMAIL=`which mail |& grep -v 'no mail'`
+if [ "$mailToSMV" == "" ]; then
+  HAVEMAIL=
+fi
 INTEL2="-J"
 CPUS_PER_TASK_ARG=16
 REPOROOT=
@@ -955,7 +950,7 @@ echo $$ > $PID_FILE
 
 #*** parse command line options
 
-while getopts 'F:G:m:Mq:R:ST:Uw:W:' OPTION
+while getopts 'F:G:Mq:R:ST:Uw:W:' OPTION
 do
 case $OPTION in
   F)
@@ -963,10 +958,6 @@ case $OPTION in
    ;;
   G)
    export REPOROOT="$OPTARG"
-   ;;
-  m)
-   mailTo="$OPTARG"
-   mailToArg="$OPTARG"
    ;;
   M)
    MAKEMOVIES="1"
@@ -1190,35 +1181,6 @@ fi
 REPLYTO=
 if [ "$replyToSMV" != "" ]; then
   REPLYTO="-S replyto=\"$replyToSMV\""
-fi
-
-if [ "$mailToArg" != "" ]; then
-  mailToFDS=$mailToArg
-  mailToSMV=$mailToArg
-  mailToCFAST=$mailToArg
-fi
-if [ "$mailTo" == "" ]; then
-  if [ -e $EMAIL_LIST ]; then
-    mailTo=$mailToSMV
-    if [[ "$LAST_FDS_FAILED" == "1" ]] ; then
-      mailTo=$mailToFDS
-    fi
-  fi
-fi
-if [ "$mailTo" == "" ]; then
-  mailTo=`git config user.email`
-fi
-if [ "$mailTo" == "" ]; then
-  mailTo=`whoami`@`hostname`
-fi
-if [ "$mailToSMV" == "" ]; then
-  mailToSMV=$mailTo
-fi
-if [ "$mailToFDS" == "" ]; then
-  mailToFDS=$mailTo
-fi
-if [ "$mailToCFAST" == "" ]; then
-  mailToCFAST=$mailTo
 fi
 
 JOBPREFIXR=SBR_
