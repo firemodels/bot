@@ -1,5 +1,6 @@
 @echo off
 setlocal
+set "grep=%~dp0..\..\Scripts\grep.bat"
 set FDS_REVISION_ARG=%1
 set SMV_REVISION_ARG=%2
 set nightly=%3
@@ -264,7 +265,7 @@ if %ERRORLEVEL% == 1 goto elsescan
   echo complete
   echo.
   cd %scriptdir%
-  grep Infected "%scanlog%" | %gawk% -F":" "{print $2}" > "%nscanlog%"
+  "%grep%" Infected "%scanlog%" | %gawk% -F":" "{print $2}" > "%nscanlog%"
   set "ninfected="
   for /f "usebackq tokens=1" %%I in ("%nscanlog%") do set "ninfected=%%I"
   if not defined ninfected (

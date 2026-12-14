@@ -1,5 +1,7 @@
 @echo off
 setlocal EnableDelayedExpansion
+set "head=%~dp0..\..\Scripts\head.bat"
+set "tail=%~dp0..\..\Scripts\tail.bat"
 
 set "INPUT_FILE=%~1"
 set "PASS_THROUGH=0"
@@ -15,7 +17,7 @@ for /f "usebackq delims=" %%L in ("%INPUT_FILE%") do (
     set "FILENAME=%%A"
     if "!FILENAME:~-1!"==":" set "FILENAME=!FILENAME:~0,-1!"
     if exist !FILENAME! (
-      certutil -hashfile !FILENAME! SHA256 | head -2 | tail -1 > hash.out
+      certutil -hashfile !FILENAME! SHA256 | "%head%" -2 | "%tail%" -1 > hash.out
       set /p HASH=<hash.out
     )
     set "FILENAME=!FILENAME:%userprofile%\.bundle\bundles\=!"

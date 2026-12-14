@@ -1,5 +1,6 @@
 @echo off
 setlocal
+set "grep=%~dp0..\..\Scripts\grep.bat"
 if "%~1"=="-h" (
   call :usage
   exit /b 0
@@ -212,7 +213,7 @@ if "x%UPLOAD_BUNDLE%" == "x" goto skip_upload
   echo ***uploading bundle
 
   set filelist=%TEMP%\fds_smv_files_win.out
-  gh release view FDS_TEST -R github.com/%UPLOADOWNER%/test_bundles | grep FDS | grep SMV | grep win | %GAWK% "{print $2}" > %filelist%
+  gh release view FDS_TEST -R github.com/%UPLOADOWNER%/test_bundles | "%grep%" FDS | "%grep%" SMV | "%grep%" win | %GAWK% "{print $2}" > %filelist%
   for /F "tokens=*" %%A in (%filelist%) do gh release delete-asset FDS_TEST -R github.com/%UPLOADOWNER%/test_bundles %%A -y
   erase %filelist%
 

@@ -1,8 +1,10 @@
 @echo off
+set "head=%~dp0..\..\Scripts\head.bat"
+set "tail=%~dp0..\..\Scripts\tail.bat"
 set from=%1
 set to=%2
-head -1 %userprofile%\.firebot\userpass.txt > user.txt
-tail -1 %userprofile%\.firebot\userpass.txt > pass.txt
+call "%head%" -1 %userprofile%\.firebot\userpass.txt > user.txt
+call "%tail%" -1 %userprofile%\.firebot\userpass.txt > pass.txt
 
 set /p user=<user.txt
 set /p pass=<pass.txt
