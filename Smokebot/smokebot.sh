@@ -65,7 +65,7 @@ check_time_limit()
       ELAPSED_TIME=$(echo "$CURRENT_TIME-$START_TIME"|bc)
 
       if [[ "$HAVEMAIL" != "" ]] && [[ $ELAPSED_TIME -gt $TIME_LIMIT ]]; then
-         echo -e "smokebot has been running for more than 12 hours in Stage ${TIME_LIMIT_STAGE}. \n\nPlease ensure that there are no problems. \n\nThis is a notification only and does not terminate smokebot." | mail $REPLYTO -s "smokebot Notice: smokebot has been running for more than 12 hours." $mailTo > /dev/null
+         echo -e "smokebot has been running for more than 12 hours in Stage ${TIME_LIMIT_STAGE}. \n\nPlease ensure that there are no problems. \n\nThis is a notification only and does not terminate smokebot." | mail -s "smokebot Notice: smokebot has been running for more than 12 hours." $MAILTO > /dev/null
          TIME_LIMIT_EMAIL_NOTIFICATION="sent"
       fi
    fi
@@ -704,7 +704,7 @@ email_compile_errors()
   fi 
 
   if [[ "$HAVEMAIL" != "" ]] && [[ -e $SMOKEBOT_LOG ]]; then
-    cat $SMOKEBOT_LOG | mail $REPLYTO -s "smokebot compile errors and/or warnings on ${hostname}. ${SMV_REVISION}, $SMVBRANCH" $mailToSMV > /dev/null
+    cat $SMOKEBOT_LOG | mail -s "smokebot compile errors and/or warnings on ${hostname}. ${SMV_REVISION}, $SMVBRANCH" $MAILTO > /dev/null
     rm -f $SMOKEBOT_LOG
   fi
 }
@@ -715,12 +715,6 @@ email_compile_errors()
 
 email_build_status()
 {
-  if [[ "$THIS_FDS_FAILED" == "1" ]] ; then
-    mailTo="$mailToFDS"
-  fi
-  if [[ "$THIS_CFAST_FAILED" == "1" ]] ; then
-    mailTo="$mailToCFAST"
-  fi
   echo $THIS_FDS_FAILED>$FDS_STATUS_FILE
   stop_time=`date`
   icx -v >& compiler_version.out
@@ -855,7 +849,7 @@ email_build_status()
     # Send email with failure message and warnings, body of email contains appropriate log file
     SUBJECT="smokebot failure and warnings on ${hostname}. ${SMV_REVISION}, $SMVBRANCH"
     if [ "$HAVEMAIL" != "" ]; then
-      cat $ERROR_LOG $TIME_LOG $NAMELIST_LOGS | mail $REPLYTO -s "$SUBJECT" $mailTo > /dev/null
+      cat $ERROR_LOG $TIME_LOG $NAMELIST_LOGS | mail -s "$SUBJECT" $MAILTO > /dev/null
     fi
     cat $ERROR_LOG $TIME_LOG $NAMELIST_LOGS > $FULL_LOG
 
@@ -864,7 +858,7 @@ email_build_status()
     # Send email with failure message, body of email contains error log file
     SUBJECT="smokebot failure on ${hostname}. ${SMV_REVISION}, $SMVBRANCH"
     if [ "$HAVEMAIL" != "" ]; then
-      cat $ERROR_LOG $TIME_LOG $NAMELIST_LOGS | mail $REPLYTO -s "$SUBJECT" $mailTo > /dev/null
+      cat $ERROR_LOG $TIME_LOG $NAMELIST_LOGS | mail -s "$SUBJECT" $MAILTO > /dev/null
     fi
     cat $ERROR_LOG $TIME_LOG $NAMELIST_LOGS > $FULL_LOG
 
@@ -873,7 +867,7 @@ email_build_status()
      # Send email with success message, include warnings
     SUBJECT="smokebot success with warnings on ${hostname}. ${SMV_REVISION}, $SMVBRANCH"
     if [ "$HAVEMAIL" != "" ]; then
-      cat $WARNING_LOG $TIME_LOG $NAMELIST_LOGS | mail $REPLYTO -s "$SUBJECT" $mailTo > /dev/null
+      cat $WARNING_LOG $TIME_LOG $NAMELIST_LOGS | mail -s "$SUBJECT" $MAILTO > /dev/null
     fi
     cat $WARNING_LOG $TIME_LOG $NAMELIST_LOGS > $FULL_LOG
 
@@ -890,7 +884,7 @@ email_build_status()
 
     SUBJECT="smokebot success on ${hostname}. ${SMV_REVISION}, $SMVBRANCH"
     if [ "$HAVEMAIL" != "" ]; then
-      cat $TIME_LOG $NAMELIST_LOGS | mail $REPLYTO -s "$SUBJECT" $mailTo > /dev/null
+      cat $TIME_LOG $NAMELIST_LOGS | mail -s "$SUBJECT" $MAILTO > /dev/null
     fi
     cat $TIME_LOG $NAMELIST_LOGS > $FULL_LOG
   fi
@@ -920,7 +914,6 @@ KEYWORDS_NOSOURCE_LOG=$OUTPUT_DIR/keywords_nosource.txt
 LATESTPUBS_DIR=$HOME/.smokebot/pubs_latest
 PUBS_DIR=$HOME/.smokebot/pubs
 
-EMAIL_LIST="$HOME/.smokebot/smokebot_email_list.sh"
 TIME_LOG=$OUTPUT_DIR/timings
 ERROR_LOG=$OUTPUT_DIR/errors
 FULL_LOG=$OUTPUT_DIR/full_log
@@ -935,15 +928,14 @@ export SCRIPTFILES=$smokebotdir/scriptfiles
 
 QUEUE=smokebot
 MAKEMOVIES=0
-mailTo=
-mailToArg=
+MAILTO=
+REPLYTO=
 UPLOADRESULTS=
 PID_FILE=~/.smokebot/smokebot_pid
 HTML2PDF=wkhtmltopdf
 CLONE_REPO_BRANCH=
 compile_errors=
 GITURL=
-HAVEMAIL=`which mail |& grep -v 'no mail'`
 INTEL2="-J"
 CPUS_PER_TASK_ARG=16
 REPOROOT=
@@ -955,7 +947,7 @@ echo $$ > $PID_FILE
 
 #*** parse command line options
 
-while getopts 'F:G:m:Mq:R:ST:Uw:W:' OPTION
+while getopts 'F:G:m:Mq:R:St:T:Uw:W:' OPTION
 do
 case $OPTION in
   F)
@@ -965,8 +957,7 @@ case $OPTION in
    export REPOROOT="$OPTARG"
    ;;
   m)
-   mailTo="$OPTARG"
-   mailToArg="$OPTARG"
+   MAILTO="$OPTARG"
    ;;
   M)
    MAKEMOVIES="1"
@@ -976,6 +967,9 @@ case $OPTION in
    ;;
   R)
    CLONE_REPO_BRANCH="$OPTARG"
+   ;;
+  t)
+   REPLYTO="$OPTARG"
    ;;
   T)
    CPUS_PER_TASK_ARG="$OPTARG"
@@ -992,6 +986,14 @@ case $OPTION in
 esac
 done
 shift $(($OPTIND-1))
+
+if [[ "MAILTO" != "" ]] && [[ "$REPLYTO" ]]; then
+  MAILTO="-r REPLYTO $MAILTO"
+fi
+HAVEMAIL=`which mail |& grep -v 'no mail'`
+if [ "$MAILTO" == "" ]; then
+  HAVEMAIL=
+fi
 
 if [ "$REPOROOT" == "" ]; then
   echo "***error: root directory not defined"
@@ -1178,48 +1180,6 @@ if [ -e $FDS_STATUS_FILE ] ; then
   LAST_FDS_FAILED=`cat $FDS_STATUS_FILE`
 fi
 
-
-# Load mailing list for status report
-
-if [ -e $EMAIL_LIST ]; then
-  source $EMAIL_LIST
-fi
-
-# define reply to address to prevent bounced emails when doing a reply all to smokebot's status emails
-
-REPLYTO=
-if [ "$replyToSMV" != "" ]; then
-  REPLYTO="-S replyto=\"$replyToSMV\""
-fi
-
-if [ "$mailToArg" != "" ]; then
-  mailToFDS=$mailToArg
-  mailToSMV=$mailToArg
-  mailToCFAST=$mailToArg
-fi
-if [ "$mailTo" == "" ]; then
-  if [ -e $EMAIL_LIST ]; then
-    mailTo=$mailToSMV
-    if [[ "$LAST_FDS_FAILED" == "1" ]] ; then
-      mailTo=$mailToFDS
-    fi
-  fi
-fi
-if [ "$mailTo" == "" ]; then
-  mailTo=`git config user.email`
-fi
-if [ "$mailTo" == "" ]; then
-  mailTo=`whoami`@`hostname`
-fi
-if [ "$mailToSMV" == "" ]; then
-  mailToSMV=$mailTo
-fi
-if [ "$mailToFDS" == "" ]; then
-  mailToFDS=$mailTo
-fi
-if [ "$mailToCFAST" == "" ]; then
-  mailToCFAST=$mailTo
-fi
 
 JOBPREFIXR=SBR_
 JOBPREFIXD=SBD_
@@ -1548,4 +1508,3 @@ if [ "$HAVEMAIL" != "" ]; then
   echo "   emailing results"
 fi
 email_build_status
- 

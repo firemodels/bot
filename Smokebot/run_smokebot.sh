@@ -1,5 +1,4 @@
 #!/bin/bash
-EMAIL_LIST="$HOME/.smokebot/smokebot_email_list.sh"
 
 # The Smokebot script is part of an automated continuous integration system.
 # Consult the FDS Config Management Plan for more information.
@@ -30,6 +29,7 @@ echo "-r - specify GH_REPO when uploading manuals. [default: $GH_REPO]"
 echo "-R release_type (master, release or test) - clone fds, exp, fig, out"
 echo "   and smv repos.  fds and smv repos will be checked out with"
 echo "   a branch named master, release or test [default: master]"
+echo "-t replyto - reply to address"
 echo "-U - upload guides"
 echo "-w directory - web directory containing summary pages"
 exit
@@ -83,6 +83,8 @@ CLONE_REPOS=
 WEB_DIR=
 FOPT=
 CPUS_PER_TASK=
+EMAIL=$mailToSMV
+REPLYTO=
 
 REPOROOT=
 if [[ -d ../../bot ]]; then
@@ -108,7 +110,7 @@ QUEUE=firebot
 
 #*** parse command line options
 
-while getopts 'fF:G:hJkm:Mo:q:r:R:s:T:Uw:W:' OPTION
+while getopts 'fF:G:hJkm:Mo:q:r:R:s:t:T:Uw:W:' OPTION
 do
 case $OPTION  in
   f)
@@ -147,6 +149,9 @@ case $OPTION  in
   R)
    CLONE_REPOS="$OPTARG"
    ;;
+  t)
+   REPLYTO="-t $OPTARG"
+   ;;
   T)
    CPUS_PER_TASK="-T $OPTARG"
    ;;
@@ -165,6 +170,10 @@ case $OPTION  in
 esac
 done
 shift $(($OPTIND-1))
+
+if [ "$EMAIL" != "" ]; then
+  EMAIL="$REPLYTO -m "$EMAIL"
+fi
 
 if ! command -v squeue >/dev/null 2>&1; then
   echo '***error: squeue command not found.' >&2
@@ -243,9 +252,8 @@ if [ "$FORCE" == "" ]; then
   if [ -e $smokebot_pid ] ; then
     echo "***error: smokebot is running.  If this is not the case rerun run_smokebot.sh"
     echo "using the -f option or remove the lock file at $smokebot_pid."
-    if [ -e $EMAIL_LIST ]; then
-      source $EMAIL_LIST
-      echo "Smokebot was unable to start.  Another instance was already running or it did not complete successfully"  | mail -s "error: smokebot failed to start" $mailToSMV > /dev/null
+    if [ "$EMAIL" != "" ]; then
+      echo "Smokebot was unable to start.  Another instance was already running or it did not complete successfully"  | mail -s "error: smokebot failed to start" $EMAIL > /dev/null
     fi
     exit 1
   fi
@@ -263,6 +271,3 @@ touch $smokebot_pid
 cd $CURDIR
 ./smokebot.sh $SIZE $CPUS_PER_TASK $CLONE_REPOS $REPOROOTOPT $FOPT $FORCECLONE $WEB_DIR $WEB_ROOT $QUEUE $UPLOAD $EMAIL $MOVIE "$@"
 rm -f $smokebot_pid
-
- 
- 
