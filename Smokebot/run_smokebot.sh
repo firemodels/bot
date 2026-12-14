@@ -17,11 +17,7 @@ echo "-F build - use fds apps from directory build"
 echo "-G rootdir - specify github root directory"
 echo "-h - display this output"
 echo "-k - kill smokebot if it is running"
-if [ "$EMAIL" != "" ]; then
-  echo "-m email_address - email results to email_address [default: $EMAIL]"
-else
-  echo "-m email_address - email results to email_address"
-fi
+echo "-m email_address - send results to one email address [default: ${mailToSMV:-}]"
 echo "-M - make movies"
 echo "-o - specify GH_OWNER when uploading manuals. [default: $GH_OWNER]"
 echo "-q queue [default: $QUEUE]"
@@ -29,7 +25,7 @@ echo "-r - specify GH_REPO when uploading manuals. [default: $GH_REPO]"
 echo "-R release_type (master, release or test) - clone fds, exp, fig, out"
 echo "   and smv repos.  fds and smv repos will be checked out with"
 echo "   a branch named master, release or test [default: master]"
-echo "-t replyto - reply to address"
+echo "-t sender - set the mail sender address"
 echo "-U - upload guides"
 echo "-w directory - web directory containing summary pages"
 exit
@@ -83,7 +79,7 @@ CLONE_REPOS=
 WEB_DIR=
 FOPT=
 CPUS_PER_TASK=
-EMAIL=$mailToSMV
+MAILTO=$mailToSMV
 REPLYTO=
 
 REPOROOT=
@@ -132,7 +128,7 @@ case $OPTION  in
    KILL_SMOKEBOT=1
    ;;
   m)
-   EMAIL="$OPTARG"
+   MAILTO="-m $OPTARG"
    ;;
   M)
    MOVIE="-M"
@@ -150,7 +146,7 @@ case $OPTION  in
    CLONE_REPOS="$OPTARG"
    ;;
   t)
-   REPLYTO="-t $OPTARG"
+   REPLYTO="$OPTARG"
    ;;
   T)
    CPUS_PER_TASK="-T $OPTARG"
@@ -171,8 +167,8 @@ esac
 done
 shift $(($OPTIND-1))
 
-if [ "$EMAIL" != "" ]; then
-  EMAIL="$REPLYTO -m "$EMAIL"
+if [ "$MAILTO" == "" ]; then
+  REPLYTO=
 fi
 
 if ! command -v squeue >/dev/null 2>&1; then
@@ -252,8 +248,13 @@ if [ "$FORCE" == "" ]; then
   if [ -e $smokebot_pid ] ; then
     echo "***error: smokebot is running.  If this is not the case rerun run_smokebot.sh"
     echo "using the -f option or remove the lock file at $smokebot_pid."
-    if [ "$EMAIL" != "" ]; then
-      echo "Smokebot was unable to start.  Another instance was already running or it did not complete successfully"  | mail -s "error: smokebot failed to start" $EMAIL > /dev/null
+    if [ "$MAILTO" != "" ]; then="
+      if [ "$REPLYTO" != "" ]; then
+        REPLYTO="-r $REPLYTO"
+      fi
+      echo "Smokebot was unable to start.  Another instance was already running or it did not complete successfully"  | mail -s "error: smokebot failed to start" $REPLYTO $MAILTO > /dev/null
+    else
+      echo "Smokebot was unable to start.  Another instance was already running or it did not complete successfully"
     fi
     exit 1
   fi
@@ -261,13 +262,12 @@ fi
 
 QUEUE="-q $QUEUE"
 
-if [ "$EMAIL" != "" ]; then
-  EMAIL="-m $EMAIL"
-fi
-
 #*** run smokebot
 
 touch $smokebot_pid
 cd $CURDIR
-./smokebot.sh $SIZE $CPUS_PER_TASK $CLONE_REPOS $REPOROOTOPT $FOPT $FORCECLONE $WEB_DIR $WEB_ROOT $QUEUE $UPLOAD $EMAIL $MOVIE "$@"
+if [ "$REPLYTO" != "" ]; then
+  REPLYTO="-t $REPLYTO"
+fi
+./smokebot.sh $SIZE $CPUS_PER_TASK $CLONE_REPOS $REPOROOTOPT $FOPT $FORCECLONE $WEB_DIR $WEB_ROOT $QUEUE $UPLOAD $REPLYTO $MAILTO $MOVIE "$@"
 rm -f $smokebot_pid
