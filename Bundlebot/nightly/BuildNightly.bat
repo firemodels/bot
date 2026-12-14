@@ -201,7 +201,10 @@ set HAVEVIRUS=%ERRORLEVEL%
 
 cd %BUNDLESCRIPTDIR%
 
-if %HAVEVIRUS% == 2 echo ***warning: a virus scanner was not bound, the bundle was not scanned
+if %HAVEVIRUS% GEQ 2 (
+  echo ***warning: Virus scan unavailable or failed. Keeping the local bundle and skipping upload.
+  goto skip_upload
+)
 if %HAVEVIRUS% == 1 echo ***error: a virus was found in the bundle
 if %HAVEVIRUS% == 1 echo bundle was built but not uploaded
 if %HAVEVIRUS% == 1 goto skip_upload
