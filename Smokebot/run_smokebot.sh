@@ -1,5 +1,4 @@
 #!/bin/bash
-EMAIL_LIST="$HOME/.smokebot/smokebot_email_list.sh"
 
 # The Smokebot script is part of an automated continuous integration system.
 # Consult the FDS Config Management Plan for more information.
@@ -18,11 +17,6 @@ echo "-F build - use fds apps from directory build"
 echo "-G rootdir - specify github root directory"
 echo "-h - display this output"
 echo "-k - kill smokebot if it is running"
-if [ "$EMAIL" != "" ]; then
-  echo "-m email_address - email results to email_address [default: $EMAIL]"
-else
-  echo "-m email_address - email results to email_address"
-fi
 echo "-M - make movies"
 echo "-o - specify GH_OWNER when uploading manuals. [default: $GH_OWNER]"
 echo "-q queue [default: $QUEUE]"
@@ -108,7 +102,7 @@ QUEUE=firebot
 
 #*** parse command line options
 
-while getopts 'fF:G:hJkm:Mo:q:r:R:s:T:Uw:W:' OPTION
+while getopts 'fF:G:hJkMo:q:r:R:s:T:Uw:W:' OPTION
 do
 case $OPTION  in
   f)
@@ -128,9 +122,6 @@ case $OPTION  in
    ;;
   k)
    KILL_SMOKEBOT=1
-   ;;
-  m)
-   EMAIL="$OPTARG"
    ;;
   M)
    MOVIE="-M"
@@ -243,8 +234,7 @@ if [ "$FORCE" == "" ]; then
   if [ -e $smokebot_pid ] ; then
     echo "***error: smokebot is running.  If this is not the case rerun run_smokebot.sh"
     echo "using the -f option or remove the lock file at $smokebot_pid."
-    if [ -e $EMAIL_LIST ]; then
-      source $EMAIL_LIST
+    if [ "$mailToSMV" != ""  ]; then
       echo "Smokebot was unable to start.  Another instance was already running or it did not complete successfully"  | mail -s "error: smokebot failed to start" $mailToSMV > /dev/null
     fi
     exit 1
@@ -253,15 +243,11 @@ fi
 
 QUEUE="-q $QUEUE"
 
-if [ "$EMAIL" != "" ]; then
-  EMAIL="-m $EMAIL"
-fi
-
 #*** run smokebot
 
 touch $smokebot_pid
 cd $CURDIR
-./smokebot.sh $SIZE $CPUS_PER_TASK $CLONE_REPOS $REPOROOTOPT $FOPT $FORCECLONE $WEB_DIR $WEB_ROOT $QUEUE $UPLOAD $EMAIL $MOVIE "$@"
+./smokebot.sh $SIZE $CPUS_PER_TASK $CLONE_REPOS $REPOROOTOPT $FOPT $FORCECLONE $WEB_DIR $WEB_ROOT $QUEUE $UPLOAD $MOVIE "$@"
 rm -f $smokebot_pid
 
  

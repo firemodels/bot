@@ -1,5 +1,6 @@
 @echo off
 setlocal EnableExtensions
+set "sed=%~dp0..\..\Scripts\sed.bat"
 
 set CDIR=%CD%
 set bindir=..\..\Scripts\bin
@@ -20,7 +21,7 @@ set "TITLE=%~n1"
 set "OUTPUT=%~dpn1_manifest.html"
 
 :: ---- extract summary portion of input file' ----
-sed -n "/SCAN SUMMARY/,$ p" "%INPUT%" | sed "s/,,/ /g" > "%SUMMARYFILE%" 
+"%sed%" -n "/SCAN SUMMARY/,$ p" "%INPUT%" | "%sed%" "s/,,/ /g" > "%SUMMARYFILE%"
 
 :: ---- HTML header ----
 (
@@ -41,7 +42,7 @@ echo ^<tr^>^<th^>file^</th^>^<th^>SHA256 hash ^(certutil -hashfile file SHA256^)
 ) >> "%OUTPUT%"
 
 :: body of table
-sed "/SCAN SUMMARY/,$ d; s/^[^\\]*\\//; s/,/<\/td><td>/g; s/^/<tr><td>/; s/$/<\/td><\/tr>/" "%INPUT%" >> "%OUTPUT%"
+call "%sed%" "/SCAN SUMMARY/,$ d; s/^[^\\]*\\//; s/,/<\/td><td>/g; s/^/<tr><td>/; s/$/<\/td><\/tr>/" "%INPUT%" >> "%OUTPUT%"
 
 :: ---- end of table ----
 (

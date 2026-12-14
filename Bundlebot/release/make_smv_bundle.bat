@@ -1,5 +1,7 @@
 @echo off
 setlocal
+set "grep=%~dp0..\..\Scripts\grep.bat"
+set "sed=%~dp0..\..\Scripts\sed.bat"
 :: release info
 set versionbase=%1
 set scan_bundle=%2
@@ -99,17 +101,17 @@ if %ERRORLEVEL% == 1 goto elsescan
   call %ADDSHA256% %scanlog%         > %vscanlog%
   cd %nightlydir%
   echo ***removing %zipbase% from filepaths
-  sed -i.bak "s/%zipbase%/SMV6/g"   %vscanlog%
+  call "%sed%" -i.bak "s/%zipbase%/SMV6/g"   %vscanlog%
 
 :: split file into two parts
-  sed "/SCAN SUMMARY/,$ d"    %vscanlog% > %preamble%
-  sed -n "/SCAN SUMMARY/,$ p" %vscanlog% > %summary%
+  call "%sed%" "/SCAN SUMMARY/,$ d"    %vscanlog% > %preamble%
+  call "%sed%" -n "/SCAN SUMMARY/,$ p" %vscanlog% > %summary%
 
 :: sort the first part
   sort %preamble% > %vscanlog%
 
 :: remove adjacent commas ,, and append to original file
-  sed "s/,,/ /g" %summary%     >> %vscanlog%
+  call "%sed%" "s/,,/ /g" %summary%     >> %vscanlog%
 
   cd %nightlydir%
   echo ***converting scan log to html
@@ -122,7 +124,7 @@ if %ERRORLEVEL% == 1 goto elsescan
   
   echo complete
   cd %nightlydir%
-  grep Infected %vscanlog% | %gawk% -F":" "{print $2}" > %nvscanlog%
+  "%grep%" Infected %vscanlog% | %gawk% -F":" "{print $2}" > %nvscanlog%
   set have_virus=1
   set /p ninfected=<%nvscanlog%
   if %ninfected% == 0 set have_virus=0

@@ -1,5 +1,7 @@
 @echo off
 setlocal
+set "head=%~dp0head.bat"
+set "grep=%~dp0grep.bat"
 
 set CURDIR=%CD%
 
@@ -21,7 +23,6 @@ set "pushrepos="
 set "updaterepos=%allrepos%"
 
 set wc=%repo%\bot\Scripts\bin\wc
-set grep=%repo%\bot\Scripts\bin\grep
 set gawk=%repo%\bot\Scripts\bin\gawk
 set setbranchmaster=
 set updatewebwiki=0
@@ -72,7 +73,7 @@ goto eof
   if "x%setbranchmaster%" == "x" goto skip_setbranch
     git checkout master
 :skip_setbranch
-  git rev-parse --abbrev-ref HEAD | head -1 > %CURDIR%\gitbranch.out
+  git rev-parse --abbrev-ref HEAD | "%head%" -1 > %CURDIR%\gitbranch.out
   set /p CURRENT_BRANCH=<%CURDIR%\gitbranch.out
   if NOT "%CURRENT_BRANCH%" == "%BRANCH%" (
      echo in repo %reponame% expecting branch %BRANCH%, found branch %CURRENT_BRANCH%
@@ -84,7 +85,7 @@ goto eof
   echo    dir: %repo%\%reponame%
   git remote update || exit /b 1
   git merge "origin/%BRANCH%" || exit /b 1
-  git remote -v | %gawk% "{print $1}" | %grep% firemodels | %wc%  -l > %CURDIR%\have_central.out
+  git remote -v | %gawk% "{print $1}" | "%grep%" firemodels | %wc%  -l > %CURDIR%\have_central.out
   set /p have_central=<%CURDIR%\have_central.out
 
   if "%have_central%" == "0" goto skip1
@@ -122,7 +123,7 @@ goto eof
     exit /b
   )
   cd %repodir%
-  git rev-parse --abbrev-ref HEAD | head -1 > %CURDIR%\gitbranch.out
+  git rev-parse --abbrev-ref HEAD | "%head%" -1 > %CURDIR%\gitbranch.out
   set /p BRANCH=<%CURDIR%\gitbranch.out
 
   echo *** updating from origin

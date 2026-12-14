@@ -1,5 +1,7 @@
 @echo off
 setlocal
+set "head=%~dp0head.bat"
+set "grep=%~dp0grep.bat"
 set CURDIR=%CD%
 
 if not exist ..\.gitbot goto skip1
@@ -34,20 +36,18 @@ if %stopscript% == 1 (
 cd %FMROOT%\bot
 
 set wc=%FMROOT%\bot\Scripts\bin\wc
-set grep=%FMROOT%\bot\Scripts\bin\grep
 set gawk=%FMROOT%\bot\Scripts\bin\gawk
-set head=%FMROOT%\bot\Scripts\bin\head
 
-git remote -v | %grep% origin | %head% -1 | %gawk%  "{print $2}" | %gawk% -F ":" "{print $1}">%CURDIR%\githeader.out
+git remote -v | "%grep%" origin | "%head%" -1 | %gawk%  "{print $2}" | %gawk% -F ":" "{print $1}">%CURDIR%\githeader.out
 set /p GITHEADER=<%CURDIR%\githeader.out
 
 if "%GITHEADER%" == "git@github.com" (
    set GITHEADER=%GITHEADER%:
-   git remote -v | %grep% origin | %head% -1 | %gawk% -F ":" "{print $2}" | %gawk% -F\\/ "{print $1}" > %CURDIR%\gituser.out
+   git remote -v | "%grep%" origin | "%head%" -1 | %gawk% -F ":" "{print $2}" | %gawk% -F\\/ "{print $1}" > %CURDIR%\gituser.out
    set /p GITUSER=<%CURDIR%\gituser.out
 ) else (
    set GITHEADER=https://github.com/
-   git remote -v | %grep% origin | %head% -1 | %gawk% -F "." "{print $2}" | %gawk% -F\\/ "{print $2}" > %CURDIR%\gituser.out
+   git remote -v | "%grep%" origin | "%head%" -1 | %gawk% -F "." "{print $2}" | %gawk% -F\\/ "{print $2}" > %CURDIR%\gituser.out
    set /p GITUSER=<%CURDIR%\gituser.out
 )
 
@@ -178,7 +178,7 @@ echo.
 ::-----------------------------------------------------------------------
   set repo=%1
   git ls-remote %GITHEADER%%GITOWNER%/%repo%.git 1> %CURDIR%\gitstatus.out 2>&1
-  type %CURDIR%\gitstatus.out | %grep% ERROR | %wc% -l > %CURDIR%\gitstatus2.out
+  type %CURDIR%\gitstatus.out | "%grep%" ERROR | %wc% -l > %CURDIR%\gitstatus2.out
   set /p git_not_found=<%CURDIR%\gitstatus2.out
   exit /b 0
 
