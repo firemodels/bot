@@ -146,7 +146,7 @@ case $OPTION  in
    CLONE_REPOS="$OPTARG"
    ;;
   t)
-   REPLYTO="$OPTARG"
+   REPLYTO="-r $OPTARG"
    ;;
   T)
    CPUS_PER_TASK="-T $OPTARG"
@@ -169,6 +169,9 @@ shift $(($OPTIND-1))
 
 if [ "$MAILTO" == "" ]; then
   REPLYTO=
+  export SMOKEBOTMAILTO=
+else
+  export SMOKEBOTMAILTO="$REPLYTO $MAILTO"
 fi
 
 if ! command -v squeue >/dev/null 2>&1; then
@@ -248,11 +251,8 @@ if [ "$FORCE" == "" ]; then
   if [ -e $smokebot_pid ] ; then
     echo "***error: smokebot is running.  If this is not the case rerun run_smokebot.sh"
     echo "using the -f option or remove the lock file at $smokebot_pid."
-    if [ "$MAILTO" != "" ]; then="
-      if [ "$REPLYTO" != "" ]; then
-        REPLYTO="-r $REPLYTO"
-      fi
-      echo "Smokebot was unable to start.  Another instance was already running or it did not complete successfully"  | mail -s "error: smokebot failed to start" $REPLYTO $MAILTO > /dev/null
+    if [ "$SMOKEBOTMAILTO" != "" ]; then
+      echo "Smokebot was unable to start.  Another instance was already running or it did not complete successfully"  | mail -s "error: smokebot failed to start" $SMOKEBOTMAILTO > /dev/null
     else
       echo "Smokebot was unable to start.  Another instance was already running or it did not complete successfully"
     fi
@@ -269,5 +269,5 @@ cd $CURDIR
 if [ "$REPLYTO" != "" ]; then
   REPLYTO="-t $REPLYTO"
 fi
-./smokebot.sh $SIZE $CPUS_PER_TASK $CLONE_REPOS $REPOROOTOPT $FOPT $FORCECLONE $WEB_DIR $WEB_ROOT $QUEUE $UPLOAD $REPLYTO $MAILTO $MOVIE "$@"
+./smokebot.sh $SIZE $CPUS_PER_TASK $CLONE_REPOS $REPOROOTOPT $FOPT $FORCECLONE $WEB_DIR $WEB_ROOT $QUEUE $UPLOAD $MOVIE "$@"
 rm -f $smokebot_pid
