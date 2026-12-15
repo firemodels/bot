@@ -381,8 +381,8 @@ compile_smv_utilities()
 
 # fds2asci
   echo "      fds2ascii"
-  cd $fdsrepo/Utilities/fds2ascii/${COMPILER}_${platform}${size}
-  rm -f *.o fds2ascii_${platform}${size}
+  cd $fdsrepo/Utilities/fds2ascii/${COMPILER}_${platform}
+  rm -f *.o fds2ascii_${platform}
   ./make_fds2ascii.sh >> $OUTPUT_DIR/stage2_build_smv_utilities 2>&1
   echo "" >> $OUTPUT_DIR/stage2_build_fds_utilities 2>&1
 
@@ -1336,20 +1336,20 @@ REGULARCASES=
 
 GNU_COMPILER=gnu_
 
-FDSGNU_DB_DIR=$fdsrepo/Build/${GNU_MPI}${GNU_COMPILER}${platform}${size}_db
+FDSGNU_DB_DIR=$fdsrepo/Build/${GNU_MPI}${GNU_COMPILER}${platform}_db
 FDSGNU_DB_EXE=
 
-FDS_OPENMP_DB_DIR=$fdsrepo/Build/${MPI_TYPE}_${COMPILER}_${platform}_openmp${size}_db
-FDS_OPENMP_DB_EXE=fds_${MPI_TYPE}_${COMPILER}_${platform}_openmp${size}_db
+FDS_OPENMP_DB_DIR=$fdsrepo/Build/${MPI_TYPE}_${COMPILER}_${platform}_openmp_db
+FDS_OPENMP_DB_EXE=fds_${MPI_TYPE}_${COMPILER}_${platform}_openmp_db
 
-FDS_DB_DIR=$fdsrepo/Build/${MPI_TYPE}_${COMPILER}_${platform}${size}_db
-FDS_DB_EXE=fds_${MPI_TYPE}_${COMPILER}_${platform}${size}_db
+FDS_DB_DIR=$fdsrepo/Build/${MPI_TYPE}_${COMPILER}_${platform}_db
+FDS_DB_EXE=fds_${MPI_TYPE}_${COMPILER}_${platform}_db
 
-FDS_OPENMP_DIR=$fdsrepo/Build/${MPI_TYPE}_${COMPILER}_${platform}_openmp${size}
-FDS_OPENMP_EXE=fds_${MPI_TYPE}_${COMPILER}_${platform}_openmp${size}
+FDS_OPENMP_DIR=$fdsrepo/Build/${MPI_TYPE}_${COMPILER}_${platform}_openmp
+FDS_OPENMP_EXE=fds_${MPI_TYPE}_${COMPILER}_${platform}_openmp
 
-FDS_DIR=$fdsrepo/Build/${MPI_TYPE}_${COMPILER}_${platform}${size}
-FDS_EXE=fds_${MPI_TYPE}_${COMPILER}_${platform}${size}
+FDS_DIR=$fdsrepo/Build/${MPI_TYPE}_${COMPILER}_${platform}
+FDS_EXE=fds_${MPI_TYPE}_${COMPILER}_${platform}
 
 #*** clean repos
 echo "Status"
