@@ -1,4 +1,5 @@
 @echo off
+set "grep=%~dp0..\..\Scripts\grep.bat"
 
 ::-----------------------------------------------------------------------
 ::start of script
@@ -17,9 +18,9 @@ if exist FDS_REVISION.txt erase FDS_REVISION.txt
 if exist SMV_REVISION.txt erase SMV_REVISION.txt
 
 gh release download FDS_TEST -p %INFO% -D .  -R github.com/firemodels/test_bundles
-grep FDS_REVISION %INFO% | gawk "{print $2}" > FDS_REVISION.txt
+"%grep%" FDS_REVISION %INFO% | gawk "{print $2}" > FDS_REVISION.txt
 set /p FDS_REVISION=<FDS_REVISION.txt
-grep SMV_REVISION %INFO% | gawk "{print $2}" > SMV_REVISION.txt
+"%grep%" SMV_REVISION %INFO% | gawk "{print $2}" > SMV_REVISION.txt
 set /p SMV_REVISION=<SMV_REVISION.txt
 set VIRUSLOG=output\%FDS_REVISION%_%SMV_REVISION%_nightly_win_vscan.log
 
@@ -54,10 +55,10 @@ goto eof
 :SCANVIRUSLOG
 ::-----------------------------------------------------------------------
   set SCANLOGFILE=%1
-  grep "Infected files" %SCANLOGFILE% | gawk -F: "{print $2}" > ninfected.txt
+  "%grep%" "Infected files" %SCANLOGFILE% | gawk -F: "{print $2}" > ninfected.txt
   set /p ninfected=<ninfected.txt
   if %ninfected% NEQ 0 echo "***error: %ninfected% infected files found in %SCANLOGFILE%" >> %SCANSUMMARY%
-  grep -v OK$ %SCANLOGFILE%                                                               >> %SCANSUMMARY%
+  call "%grep%" -v OK$ %SCANLOGFILE%                                                               >> %SCANSUMMARY%
   exit /b 0
 
 ::-----------------------------------------------------------------------

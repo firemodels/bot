@@ -1,5 +1,6 @@
 @echo off
 setlocal
+set "grep=%~dp0..\..\Scripts\grep.bat"
 if "%~1"=="-h" (
   call :usage
   exit /b 0
@@ -94,7 +95,7 @@ echo *** uploading Smokeview bundle
 Title Building Smokeview bundle
 
 set filelist=%TEMP%\smv_files_win.out
-gh release view SMOKEVIEW_TEST  -R github.com/%UPLOADOWNER%/test_bundles | grep SMV | grep -v FDS | grep -v CFAST | grep win | %GAWK% "{print $2}" > %filelist%
+gh release view SMOKEVIEW_TEST  -R github.com/%UPLOADOWNER%/test_bundles | "%grep%" SMV | "%grep%" -v FDS | "%grep%" -v CFAST | "%grep%" win | %GAWK% "{print $2}" > %filelist%
 for /F "tokens=*" %%A in (%filelist%) do gh release delete-asset SMOKEVIEW_TEST %%A  -R github.com/%UPLOADOWNER%/test_bundles -y
 erase %filelist%
 

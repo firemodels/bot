@@ -1,5 +1,6 @@
 @echo off
 setlocal
+set "grep=%~dp0..\..\Scripts\grep.bat"
 set FDS_REVISION_ARG=%1
 set SMV_REVISION_ARG=%2
 set nightly=%3
@@ -222,7 +223,7 @@ echo *** copying smv example files
 echo.
 robocopy %smv_examples% %out_smvexamples% /E
 erase %out_smvexamples%\.gitignore
-rmdir /s /q %out_smvexamples%\Hash
+if exist "%out_smvexamples%\Hash\" rmdir /s /q "%out_smvexamples%\Hash"
 rmdir /s /q %out_smvexamples%\scripts
 
 echo.
@@ -254,14 +255,27 @@ if %ERRORLEVEL% == 1 goto elsescan
   echo *** scanning bundle
   echo    input: %basedir%
   echo    output: %scanlog%
-  clamscan -r %basedir% > %scanlog% 2>&1
+  clamscan -r "%basedir%" > "%scanlog%" 2>&1
+  if errorlevel 2 (
+    echo ***warning: ClamAV scan failed. See "%scanlog%". 1>&2
+    type "%scanlog%" 1>&2
+    set "returncode=3"
+    goto endifscan
+  )
   echo complete
   echo.
   cd %scriptdir%
-  grep Infected %scanlog% | %gawk% -F":" "{print $2}" > %nscanlog%
+  "%grep%" Infected "%scanlog%" | %gawk% -F":" "{print $2}" > "%nscanlog%"
+  set "ninfected="
+  for /f "usebackq tokens=1" %%I in ("%nscanlog%") do set "ninfected=%%I"
+  if not defined ninfected (
+    echo ***warning: No infection count found in "%scanlog%". 1>&2
+    type "%scanlog%" 1>&2
+    set "returncode=3"
+    goto endifscan
+  )
   set have_virus=1
-  set /p ninfected=<%nscanlog%
-  if %ninfected% == 0 set have_virus=0
+  if "%ninfected%"=="0" set have_virus=0
   type %scanlog%
   echo.
   if %have_virus% == 1 echo ***error: scan reported a virus in the bundle
