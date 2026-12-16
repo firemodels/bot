@@ -10,6 +10,10 @@ if not exist "%USERPROFILE%\.bundle\" mkdir "%USERPROFILE%\.bundle" 2>nul
 mkdir "%BUNDLE_LOCK_PATH%" 2>nul
 if errorlevel 1 (
   if exist "%BUNDLE_LOCK_PATH%\" (
+    if "%~2"=="-f" (
+      echo Warning: overriding bundle lock "%BUNDLE_LOCK_PATH%". 1>&2
+      exit /b 0
+    )
     echo Another bundle build holds "%BUNDLE_LOCK_PATH%". 1>&2
   ) else (
     echo Unable to acquire bundle lock "%BUNDLE_LOCK_PATH%". 1>&2
