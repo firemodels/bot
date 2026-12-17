@@ -20,7 +20,10 @@ fi
 exit 0
 }
 
-while getopts 'hm:' OPTION
+MAILTO=
+REPLYTO=
+
+while getopts 'hm:r:' OPTION
 do
 case $OPTION  in
   h)
@@ -28,6 +31,9 @@ case $OPTION  in
    ;;
   m)
    MAILTO="$OPTARG"
+   ;;
+  m)
+   REPLYTO="-r $OPTARG"
    ;;
 esac
 done
@@ -83,7 +89,7 @@ if [ -e $errors ]; then
   echo                  >> $output
 fi
 if [ "$MAILTO" != "" ]; then
-  cat $output |  mail -s "$BUNDLE_STATUS" $MAILTO
+  cat $output |  mail -s "$BUNDLE_STATUS" $REPLYTO $MAILTO
 else
   echo $BUNDLE_STATUS
   cat $output 
