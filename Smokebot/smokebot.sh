@@ -731,6 +731,7 @@ email_build_status()
     echo "C/C++: $ICC_VERSION "                             >> $TIME_LOG
   fi
   echo ""                                                   >> $TIME_LOG
+  echo "$BOT_REVISION/$BOTBRANCH"                           >> $TIME_LOG
   echo "$CFAST_REVISION/$CFASTBRANCH"                       >> $TIME_LOG
   echo "$FDS_REVISION/$FDSBRANCH"                           >> $TIME_LOG
   echo "$FIG_REVISION/$FIGBRANCH"                           >> $TIME_LOG
@@ -1224,6 +1225,9 @@ SETUP_beg=`GET_TIME`
 
 rm -f $FYI_LOG
 touch $FYI_LOG
+BOT_REVISION=$(git -C "$smokebotdir" describe --abbrev=7 --long --dirty --always)
+BOTBRANCH=$(git -C "$smokebotdir" rev-parse --abbrev-ref HEAD)
+
 cd $cfastrepo
 CFAST_REVISION=`git describe --abbrev=7 --long --dirty`
 
