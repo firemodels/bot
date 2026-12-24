@@ -4,7 +4,9 @@ if "%~1"=="-h" (
   call "%~dp0..\nightly\BuildNightly.bat" -h
   exit /b 0
 )
-call "%~dp0..\bundle_lock.bat" acquire || exit /b 1
+set "FORCE_LOCK="
+if "%~1"=="-f" set "FORCE_LOCK=-f"
+call "%~dp0..\bundle_lock.bat" acquire %FORCE_LOCK% || exit /b 1
 call :run_bundle %*
 set "BUNDLE_BUILD_RESULT=%ERRORLEVEL%"
 if defined BUNDLE_LOCK_OWNED call "%~dp0..\bundle_lock.bat" release
@@ -25,7 +27,7 @@ set UPLOADBUNDLE=-u
 
 cd %CURDIR%
 cd ..\nightly
-call BuildNightly -R %UPLOADBUNDLE%
+call BuildNightly -R %UPLOADBUNDLE% %FORCE_LOCK%
 set "BUNDLE_NIGHTLY_RESULT=%ERRORLEVEL%"
 cd %CURDIR%
 if not "%BUNDLE_NIGHTLY_RESULT%"=="0" exit /b %BUNDLE_NIGHTLY_RESULT%

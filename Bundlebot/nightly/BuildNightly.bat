@@ -5,17 +5,6 @@ if "%~1"=="-h" (
   call :usage
   exit /b 0
 )
-call "%~dp0..\bundle_lock.bat" acquire || exit /b 1
-call :run_bundle %*
-set "BUNDLE_BUILD_RESULT=%ERRORLEVEL%"
-if defined BUNDLE_LOCK_OWNED call "%~dp0..\bundle_lock.bat" release
-exit /b %BUNDLE_BUILD_RESULT%
-
-:run_bundle
-:: nightly bundles are uploaded to the firemodels test repo,
-:: release bundles are uploaded to the users test repo 
-
-if not exist %userprofile%\.bundle mkdir %userprofile%\.bundle
 set BNCURDIR=%CD%
 
 set UPLOAD_BUNDLE=
@@ -26,11 +15,23 @@ set EMAILTO=
 set ONLY_INSTALLER=0
 set USE_CURRENT=
 set FORCE_BUILD=
+set FORCE_LOCK=
 set SKIP_VIRUS_SCAN=
 
 ::*** parse command line arguments
 call :GETOPTS %*
 if defined STOPSCRIPT exit /b 1
+
+call "%~dp0..\bundle_lock.bat" acquire %FORCE_LOCK% || exit /b 1
+call :run_bundle
+set "BUNDLE_BUILD_RESULT=%ERRORLEVEL%"
+if defined BUNDLE_LOCK_OWNED call "%~dp0..\bundle_lock.bat" release
+exit /b %BUNDLE_BUILD_RESULT%
+
+:run_bundle
+:: nightly bundles are uploaded to the firemodels test repo,
+:: release bundles are uploaded to the users test repo
+
 
 ::*** exit script if bundle being built already exists
 if defined FORCE_BUILD goto skip_test_nightly
@@ -245,6 +246,7 @@ echo.
 echo Options:
 echo -C - build apps using current revisions and branches without cloning
 echo -F - build the nightly bundle even if it already exists
+echo -f - build despite an existing bundle lock ^(use only for a stale lock^)
 echo -h - display this message
 echo -I - only build installer, assume repos are already cloned and apps are already built
 echo -m mailtto - send email to mailto
@@ -264,6 +266,10 @@ exit /b 0
  
  if "%1" EQU "-C" (
    set USE_CURRENT=-C
+   set valid=1
+ )
+ if "%1" EQU "-f" (
+   set FORCE_LOCK=-f
    set valid=1
  )
  if "%1" EQU "-F" (
