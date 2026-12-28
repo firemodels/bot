@@ -1710,16 +1710,16 @@ ONLINE_DOCS_READY=0
 ONLINE_DOCS_DIR="${FDS_CI_STATE_DIR:-$HOME/.firebot}"
 [[ "$ONLINE_DOCS_DIR" = /* ]] || ONLINE_DOCS_DIR="$firebotdir/$ONLINE_DOCS_DIR"
 # Build the platform-independent online manuals after successful PDF generation.
-if [[ "$platform" == "linux" && ! -s "$ERROR_LOG" ]]; then
-  echo "Building English online manuals"
-  if "$fdsrepo/Manuals/Online_Docs/build.sh" --state-dir "$ONLINE_DOCS_DIR" \
-       > "$OUTPUT_DIR/stage5_online_docs" 2>&1 && [[ -s "$ONLINE_DOCS_DIR/online-docs.zip" ]]; then
-    ONLINE_DOCS_READY=1
-  else
-    echo "Online manual build failed; see $OUTPUT_DIR/stage5_online_docs" >> "$ERROR_LOG"
-    cat "$OUTPUT_DIR/stage5_online_docs" >> "$ERROR_LOG"
-  fi
-fi
+#if [[ "$platform" == "linux" && ! -s "$ERROR_LOG" ]]; then
+#  echo "Building English online manuals"
+#  if "$fdsrepo/Manuals/Online_Docs/build.sh" --state-dir "$ONLINE_DOCS_DIR" \
+#       > "$OUTPUT_DIR/stage5_online_docs" 2>&1 && [[ -s "$ONLINE_DOCS_DIR/online-docs.zip" ]]; then
+#    ONLINE_DOCS_READY=1
+#  else
+#    echo "Online manual build failed; see $OUTPUT_DIR/stage5_online_docs" >> "$ERROR_LOG"
+#    cat "$OUTPUT_DIR/stage5_online_docs" >> "$ERROR_LOG"
+#  fi
+#fi
 rm -r $HOME/.firebot/Manuals_latest
 cp -r $fdsrepo/Manuals $HOME/.firebot/Manuals_latest
 
