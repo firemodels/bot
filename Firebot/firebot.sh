@@ -931,7 +931,7 @@ save_build_status()
    STOP_TIME_INT=$(date +%s)
    cd $firebotdir
    # Save status outcome of build to a text file
-   if [[ -e $ERROR_LOG ]]
+   if [[ -s $ERROR_LOG ]]
    then
      echo "" >> $ERROR_LOG
      run_status=failure
@@ -982,7 +982,7 @@ email_build_status()
 {
    cd $firebotdir
 
-   firebot_status=1
+   local firebot_status=0
 
    stop_time=`date`
    echo "" > $TIME_LOG
@@ -1068,12 +1068,27 @@ fi
      cd $firebotdir
      GITURL=https://github.com/$GH_OWNER/$GH_REPO/releases/tag/$GH_FDS_TAG
      echo "Bundles, Guides, Summary:  $GITURL" >> $TIME_LOG
-     $SummaryGH &> $OUTPUT_DIR/stage6_summary_github
-     if [[ ! -s $ERROR_LOG ]]; then
-       $UploadGuidesGH                        &> $OUTPUT_DIR/stage6_upload_github
+     local upload_guides=0
+     [[ ! -s "$ERROR_LOG" ]] && upload_guides=1
+     if ! $SummaryGH &> $OUTPUT_DIR/stage6_summary_github; then
+       echo "Summary upload failed; see $OUTPUT_DIR/stage6_summary_github" >> "$ERROR_LOG"
+     fi
+     if [[ "$upload_guides" == "1" ]]; then
+       if ! $UploadGuidesGH &> $OUTPUT_DIR/stage6_upload_github; then
+         echo "Manual upload failed; see $OUTPUT_DIR/stage6_upload_github" >> "$ERROR_LOG"
+       fi
+       if [[ "$ONLINE_DOCS_READY" == "1" ]]; then
+         if ! gh release upload "$GH_FDS_TAG" "$ONLINE_DOCS_DIR/online-docs.zip" \
+              -R "$GH_OWNER/$GH_REPO" --clobber >> "$OUTPUT_DIR/stage6_upload_github" 2>&1; then
+           echo "Online manual upload failed; see $OUTPUT_DIR/stage6_upload_github" >> "$ERROR_LOG"
+         fi
+       fi
        cat $OUTPUT_DIR/stage6_upload_github >> $OUTPUT_DIR/stage6_summary_github
      fi
    fi
+   save_build_status
+   archive_timing_stats
+   cd $firebotdir
    echo ""                                   >> $TIME_LOG
    if [ -e output/slow_cases ]; then
      echo "cases with longest runtime:"      >> $TIME_LOG
@@ -1094,7 +1109,7 @@ fi
    if [[ -s $ERROR_LOG ]]; then
       FIREBOT_SUBJECT="firebot failure."
       LOGS="$ERROR_LOG $LOGS"
-      firebot_status=0
+      firebot_status=1
    else
       FIREBOT_SUBJECT="firebot success!"
       rm -r $HOME/.firebot/Manuals
@@ -1107,6 +1122,7 @@ fi
      cat $LOGS | mail -s "$FIREBOT_SUBJECT" $mailToFDS > /dev/null
    fi
    cp $TIME_LOG "$HISTORY_DIR/${FDS_REVISION}_summary.txt"
+   return "$firebot_status"
 }
 
 #VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV
@@ -1422,7 +1438,7 @@ if [ ! -d $smvrepo ]; then
   ABORT=1
 fi
 if [ "$ABORT" != "" ]; then
-  exit
+  exit 1
 fi
 
 #*** get branch and hashes for repos
@@ -1690,6 +1706,20 @@ make_fds_technical_guide
 make_fds_Config_management_plan
 make_fds_verification_guide
 make_fds_validation_guide
+ONLINE_DOCS_READY=0
+ONLINE_DOCS_DIR="${FDS_CI_STATE_DIR:-$HOME/.firebot}"
+[[ "$ONLINE_DOCS_DIR" = /* ]] || ONLINE_DOCS_DIR="$firebotdir/$ONLINE_DOCS_DIR"
+# Build the platform-independent online manuals after successful PDF generation.
+if [[ "$platform" == "linux" && ! -s "$ERROR_LOG" ]]; then
+  echo "Building English online manuals"
+  if "$fdsrepo/Manuals/Online_Docs/build.sh" --state-dir "$ONLINE_DOCS_DIR" \
+       > "$OUTPUT_DIR/stage5_online_docs" 2>&1 && [[ -s "$ONLINE_DOCS_DIR/online-docs.zip" ]]; then
+    ONLINE_DOCS_READY=1
+  else
+    echo "Online manual build failed; see $OUTPUT_DIR/stage5_online_docs" >> "$ERROR_LOG"
+    cat "$OUTPUT_DIR/stage5_online_docs" >> "$ERROR_LOG"
+  fi
+fi
 rm -r $HOME/.firebot/Manuals_latest
 cp -r $fdsrepo/Manuals $HOME/.firebot/Manuals_latest
 
@@ -1717,9 +1747,8 @@ if [ -e output/timing_errors ]; then
   cat $TIMING_WARNING_LOG                                        >> $ERROR_LOG
 fi
 
-save_build_status
-archive_timing_stats
 email_build_status
+firebot_status=$?
 echo firebot exit status: $firebot_status
-exit $firebot_status
+exit "$firebot_status"
  
