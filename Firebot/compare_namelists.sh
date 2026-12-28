@@ -119,7 +119,7 @@ grep -v $IGNORE |\
 sort > $NAMELIST_TEX
 
 # generate list of namelist keywords found in FDS Fortran 90 source  files
-cat $input_dir/*.f90 | \
+cat cat "$input_dir/read.f90" "$input_dir/hvac.f90" "$input_dir/geom.f90" | \
 awk -F'!' '{print $1}'  | \
 sed ':a;N;$!ba;s/& *\n//g' | \
 tr -d ' ' | \
