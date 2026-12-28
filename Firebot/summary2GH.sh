@@ -6,17 +6,19 @@ if [ "$GH_FDS_TAG" == "" ]; then
   exit 1
 fi
 
-cd ../../fds/Manuals
+cd ../../fds/Manuals || exit 1
 MANDIR=`pwd`
 
 DIR=$HOME/.firebot
 if [ ! -d $DIR ]; then
-  mkdir $DIR
+  mkdir $DIR || exit 1
 fi
 
 rm -f $DIR/FDS_Summary.tar
-tar cvf $DIR/FDS_Summary.tar FDS_Summary --exclude 'FDS_Summary/manuals' >& /dev/null
+tar cvf $DIR/FDS_Summary.tar --exclude 'FDS_Summary/manuals' FDS_Summary >& /dev/null || exit 1
 echo ***Uploading FDS_Summary.tar
 gh release upload $GH_FDS_TAG $DIR/FDS_Summary.tar -R github.com/$GH_OWNER/$GH_REPO --clobber
+upload_status=$?
 
-cd $CURDIR
+cd $CURDIR || exit 1
+exit "$upload_status"

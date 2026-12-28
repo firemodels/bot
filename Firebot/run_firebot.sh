@@ -46,14 +46,14 @@ GETREVBRANCH ()
 repodir=$1
   if [ ! -d $repodir ]; then
     echo unknown
-    exit
+    return 1
   fi
   cd $repodir
   if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     dummy=1
   else
     echo "invalid repo"
-    exit
+    return 1
   fi
   rev=`git describe --dirty --long`
   branch=`git branch --show-current`
@@ -106,7 +106,7 @@ echo $0 $* > command.firebot
 
 if [ "`uname`" == "Darwin" ] ; then
   echo "***error: Mac not supported"
-  exit
+  exit 1
 fi
 
 cd $CURDIR
@@ -139,7 +139,7 @@ FDSSUMMARY=
 notfound=`sinfo 2>&1 | tail -1 | grep "not found" | wc -l`
 if [ $notfound -eq 1 ] ; then
   echo "***error: sinfo coommand not found"
-  exit
+  exit 1
 fi
 QUEUE=`sinfo -ho "%P" | grep *$ | sed -e 's/[*]$//'`
 
@@ -309,4 +309,4 @@ firebot_status=0
 ./firebot.sh -p $firebot_pid $BRANCH $UPLOADGUIDES $QUEUE $CLONE_REPOS $FDSSUMMARY $CLONEFILE $EMAIL $WEB_ROOT $WEB_DIR "$@"
 firebot_status=$?
 rm -f $firebot_pid
-exit $firebot_status
+exit "$firebot_status"
