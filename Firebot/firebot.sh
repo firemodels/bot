@@ -834,7 +834,7 @@ make_fds_user_guide()
    cd $fdsrepo/Manuals/FDS_User_Guide
 
    echo Building guides
-   echo "  user guide"
+   echo "   user guide"
    # Build FDS User Guide
    ./make_guide.sh &> $OUTPUT_DIR/stage5_fds_user_guide
 
