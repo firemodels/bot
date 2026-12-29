@@ -19,6 +19,7 @@ echo "                      erased before cloning."
 echo "Options:"
 echo "-C - clone repos (same as -R master)."
 echo "-f - force firebot run."
+echo "--gnu-openmpi - build and run FDS with GNU compilers and Open MPI [default: Intel]."
 echo "-h - display this message."
 echo "-k - kill currently running firebot and all processes and jobs it started."
 echo "-m email_address - email firebot results to email_address."
@@ -125,6 +126,7 @@ cd $CURDIR
 BRANCH=current
 UPLOADGUIDES=
 FORCE=
+GNU_OPENMPI=
 KILL_FIREBOT=
 export PREFIX=FB_
 CLONE_REPOS=
@@ -146,7 +148,7 @@ QUEUE=`sinfo -ho "%P" | grep *$ | sed -e 's/[*]$//'`
 
 #*** parse command line options
 
-while getopts 'Cfhkm:o:q:r:R:Uw:W:y' OPTION
+while getopts 'Cfhkm:o:q:r:R:Uw:W:y-:' OPTION
 do
 case $OPTION  in
   C)
@@ -190,6 +192,13 @@ case $OPTION  in
    ;;
   y)
    PROCEED=1
+   ;;
+  -)
+   if [ "$OPTARG" != "gnu-openmpi" ]; then
+     echo "***error: unknown option --$OPTARG entered. aborting firebot"
+     exit 1
+   fi
+   GNU_OPENMPI=--gnu-openmpi
    ;;
   \?)
   echo "***error: unknown option entered. aborting firebot"
@@ -306,7 +315,7 @@ QUEUE="-q $QUEUE"
 
 touch $firebot_pid
 firebot_status=0
-./firebot.sh -p $firebot_pid $BRANCH $UPLOADGUIDES $QUEUE $CLONE_REPOS $FDSSUMMARY $CLONEFILE $EMAIL $WEB_ROOT $WEB_DIR "$@"
+./firebot.sh -p $firebot_pid $BRANCH $UPLOADGUIDES $QUEUE $CLONE_REPOS $FDSSUMMARY $CLONEFILE $EMAIL $WEB_ROOT $WEB_DIR $GNU_OPENMPI "$@"
 firebot_status=$?
 rm -f $firebot_pid
 exit "$firebot_status"

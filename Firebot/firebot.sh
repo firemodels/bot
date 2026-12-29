@@ -151,8 +151,8 @@ check_compile_fds_mpi_db()
      echo ""                                                              >> $ERROR_LOG
   fi
 
-  START_LINE="Building impi_intel_linux"
-  # The awk search for a line starting with Building impi_intel_linux* (either _db or _openmp_db)
+  START_LINE="Building ${MPI_TYPE}_${COMPILER}_linux"
+  # The awk search for a line starting with Building ${MPI_TYPE}_${COMPILER}_linux* (either _db or _openmp_db)
   if [[ $(awk -v start="$START_LINE" '$0 ~ "^"start".*db$" {found=1; next} found' "$OUTPUT_DIR/stage2_build_fds${MPTYPE}_debug" | \
         grep -E -i 'warning|remark' | \
         grep -v -e mpiifort -e mpiifx -e 'no platform load command' -e 'pointer not aligned at address' \
@@ -1242,11 +1242,12 @@ BOPT=
 GITURL=
 MAKE_SUMMARY=
 BUILD_3RD_PARTY=
+GNU_OPENMPI=
 MPI_TYPE=impi
 INTEL2="-J"
 
 #*** parse command line arguments
-while getopts 'b:m:p:q:R:s:Uw:W:' OPTION
+while getopts 'b:m:p:q:R:s:Uw:W:-:' OPTION
 do
 case $OPTION in
   b)
@@ -1285,6 +1286,17 @@ case $OPTION in
    ;;
   W)
    WEB_ROOT="$OPTARG"
+   ;;
+  -)
+   # --gnu-openmpi: build and run FDS with GNU compilers and Open MPI, without the OpenMP targets
+   if [ "$OPTARG" == "gnu-openmpi" ]; then
+     GNU_OPENMPI=1
+     COMPILER=gnu
+     SMVCOMPILER=gnu
+     MPI_TYPE=ompi
+     INTEL2="-O"
+     export USE_OMPI_GNU=1
+   fi
    ;;
 esac
 done
@@ -1614,16 +1626,16 @@ GET_DURATION $SETUP_beg $SETUP_end SETUP
 
 BUILD_beg=`GET_TIME`
 compile_fds_mpi_db         $FDS_DB_DIR $FDS_DB_EXE                           
-compile_fds_mpi_db         $FDS_OPENMP_DB_DIR $FDS_OPENMP_DB_EXE openmp
+[ "$GNU_OPENMPI" ] || compile_fds_mpi_db         $FDS_OPENMP_DB_DIR $FDS_OPENMP_DB_EXE openmp
 check_compile_fds_mpi_db   $FDS_DB_DIR $FDS_DB_EXE
-check_compile_fds_mpi_db   $FDS_OPENMP_DB_DIR $FDS_OPENMP_DB_EXE openmp
+[ "$GNU_OPENMPI" ] || check_compile_fds_mpi_db   $FDS_OPENMP_DB_DIR $FDS_OPENMP_DB_EXE openmp
 
 ###*** Stage 2 - release fds ###
 
 compile_fds_mpi         $FDS_DIR $FDS_EXE
-compile_fds_mpi         $FDS_OPENMP_DIR $FDS_OPENMP_EXE openmp
+[ "$GNU_OPENMPI" ] || compile_fds_mpi         $FDS_OPENMP_DIR $FDS_OPENMP_EXE openmp
 check_compile_fds_mpi   $FDS_DIR $FDS_EXE
-check_compile_fds_mpi   $FDS_OPENMP_DIR $FDS_OPENMP_EXE openmp
+[ "$GNU_OPENMPI" ] || check_compile_fds_mpi   $FDS_OPENMP_DIR $FDS_OPENMP_EXE openmp
 cd $firebotdir
 
 ###*** Stage 2 - smv utilities ###
